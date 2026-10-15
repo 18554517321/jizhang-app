@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>记账系统</title>
+  <style>
+    body {
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      margin: 0;
+      padding: 40px 16px;
+      background: #f5f6f8;
+      color: #222;
+    }
+    .page {
+      max-width: 420px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #e3e5e8;
+      border-radius: 8px;
+      padding: 24px;
+    }
+    h1 {
+      margin: 0 0 24px;
+      font-size: 22px;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #555;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      font-size: 15px;
+      border: 1px solid #c9ccd1;
+      border-radius: 4px;
+    }
+    button {
+      padding: 9px 18px;
+      font-size: 15px;
+      color: #fff;
+      background: #2f6fed;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #message {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #2f6fed;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>记账系统</h1>
+
+    <div class="field">
+      <label for="amount">金额</label>
+      <input id="amount" type="number" step="0.01" placeholder="例如 12.34">
+    </div>
+
+    <button id="saveBtn">保存</button>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    var btn = document.getElementById('saveBtn');
+    var amount = document.getElementById('amount');
+    var message = document.getElementById('message');
+
+    btn.addEventListener('click', function () {
+      var v = amount.value.trim();
+      if (v === '') {
+        message.textContent = '请先输入金额';
+      } else {
+        message.textContent = '（静态页面，数据未保存）已记录：' + v + ' 元';
+      }
+    });
+  </script>
+</body>
+</html>

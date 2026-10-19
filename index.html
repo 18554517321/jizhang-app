@@ -76,13 +76,15 @@
     var btn = document.getElementById('saveBtn');
     var amount = document.getElementById('amount');
     var message = document.getElementById('message');
+    var count = 0;
 
     btn.addEventListener('click', function () {
       var v = amount.value.trim();
       if (v === '') {
         message.textContent = '请先输入金额';
       } else {
-        message.textContent = '（静态页面，数据未保存）已记录：' + v + ' 元';
+        count = count + 1;
+        message.textContent = '（静态页面，数据未保存）已记录：' + v + ' 元（第 ' + count + ' 次）';
       }
     });
   </script>

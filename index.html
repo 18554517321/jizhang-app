@@ -85,6 +85,8 @@
       } else {
         count = count + 1;
         message.textContent = '（静态页面，数据未保存）已记录：' + v + ' 元（第 ' + count + ' 次）';
+        amount.value = '';
+        amount.focus();
       }
     });
   </script>

@@ -68,6 +68,7 @@
     </div>
 
     <button id="saveBtn">保存</button>
+    <button id="clearBtn">清空</button>
 
     <div id="message"></div>
   </div>
@@ -88,6 +89,19 @@
         amount.value = '';
         amount.focus();
        }
+    });
+
+    var clearBtn = document.getElementById('clearBtn');
+    clearBtn.addEventListener('click', function () {
+      var v = amount.value.trim();
+      count = 0;
+      amount.value = '';
+      if (v === '') {
+        message.textContent = '输入框里没有金额，计数已清零';
+      } else {
+        message.textContent = '已清空 ' + v + ' 元，计数已清零';
+      }
+      amount.focus();
     });
   </script>
 </body>

@@ -56,6 +56,24 @@
       color: #2f6fed;
       min-height: 20px;
     }
+    #summary {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #e3e5e8;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    #records {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      font-size: 14px;
+      color: #555;
+    }
+    #records li {
+      padding: 6px 0;
+      border-bottom: 1px dashed #e3e5e8;
+    }
   </style>
 </head>
 <body>
@@ -71,6 +89,9 @@
     <button id="clearBtn">清空</button>
 
     <div id="message"></div>
+
+    <div id="summary">总金额：加载中…</div>
+    <ul id="records"></ul>
   </div>
 
   <script>
@@ -103,6 +124,36 @@
       }
       amount.focus();
     });
+
+    // ===== 从后端要数据（T27 新增）=====
+    // 页面和接口是同一个地址（http://localhost:3000），所以用相对路径 /summary 就能找到后端
+    var summaryEl = document.getElementById('summary');
+    var recordsEl = document.getElementById('records');
+
+    function fenToYuan(cents) {
+      return (cents / 100).toFixed(2);   // 1234 分 → "12.34"（后端一律用"分"）
+    }
+
+    async function loadSummary() {
+      var res = await fetch('/summary');
+      var data = await res.json();
+      summaryEl.textContent = '总金额：' + fenToYuan(data.total_cents) + ' 元（共 ' + data.count + ' 笔）';
+    }
+
+    async function loadRecords() {
+      var res = await fetch('/records?limit=5');
+      var data = await res.json();
+      recordsEl.innerHTML = '';
+      for (var i = 0; i < data.records.length; i = i + 1) {
+        var r = data.records[i];
+        var li = document.createElement('li');
+        li.textContent = fenToYuan(r.amount_cents) + ' 元' + (r.note ? ' · ' + r.note : '') + ' · ' + r.created_at;
+        recordsEl.appendChild(li);
+      }
+    }
+
+    loadSummary();
+    loadRecords();
   </script>
 </body>
 </html>

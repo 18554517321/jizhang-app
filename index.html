@@ -85,6 +85,11 @@
       <input id="amount" type="number" step="0.01" placeholder="例如 12.34">
     </div>
 
+    <div class="field">
+      <label for="note">用途（可不填）</label>
+      <input id="note" type="text" placeholder="例如 午饭" maxlength="30">
+    </div>
+
     <button id="saveBtn">保存</button>
     <button id="clearBtn">清空</button>
 
@@ -96,44 +101,65 @@
 
   <script>
     var btn = document.getElementById('saveBtn');
-    var amount = document.getElementById('amount');
-    var message = document.getElementById('message');
-    var count = 0;
-
-    btn.addEventListener('click', function () {
-      var v = amount.value.trim();
-      if (v === '') {
-        message.textContent = '请先输入金额';
-      } else {
-        count = count + 1;
-        message.textContent = '（静态页面，数据未保存）已记录：' + v + ' 元（第 ' + count + ' 次）';
-        amount.value = '';
-        amount.focus();
-       }
-    });
-
     var clearBtn = document.getElementById('clearBtn');
-    clearBtn.addEventListener('click', function () {
-      var v = amount.value.trim();
-      count = 0;
-      amount.value = '';
-      if (v === '') {
-        message.textContent = '输入框里没有金额，计数已清零';
-      } else {
-        message.textContent = '已清空 ' + v + ' 元，计数已清零';
-      }
-      amount.focus();
-    });
-
-    // ===== 从后端要数据（T27 新增）=====
-    // 页面和接口是同一个地址（http://localhost:3000），所以用相对路径 /summary 就能找到后端
+    var amount = document.getElementById('amount');
+    var note = document.getElementById('note');
+    var message = document.getElementById('message');
     var summaryEl = document.getElementById('summary');
     var recordsEl = document.getElementById('records');
 
     function fenToYuan(cents) {
-      return (cents / 100).toFixed(2);   // 1234 分 → "12.34"（后端一律用"分"）
+      return (cents / 100).toFixed(2);   // 后端一律用"分"，显示时才换成元
     }
 
+    // ===== 保存：POST 到后端（T28）=====
+    btn.addEventListener('click', async function () {
+      var v = amount.value.trim();
+      if (v === '') {
+        message.textContent = '请先输入金额';
+        return;
+      }
+      var yuan = Number(v);
+      if (!isFinite(yuan) || yuan <= 0) {
+        message.textContent = '金额必须是大于 0 的数';
+        return;
+      }
+      var cents = Math.round(yuan * 100);
+
+      message.textContent = '保存中…';
+      var res = await fetch('/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount_cents: cents, note: note.value.trim() })
+      });
+      var data = await res.json();
+
+      if (res.status === 201) {
+        message.textContent = '已记录：' + fenToYuan(data.record.amount_cents) + ' 元（第 ' + data.record.id + ' 笔）';
+        amount.value = '';
+        note.value = '';
+        amount.focus();
+        loadSummary();
+        loadRecords();
+      } else {
+        message.textContent = '保存失败：' + data.error;
+      }
+    });
+
+    // ===== 清空：只清输入区（T28 起"第几笔"由后端 id 决定，页面不再自己计数）=====
+    clearBtn.addEventListener('click', function () {
+      var v = amount.value.trim();
+      amount.value = '';
+      note.value = '';
+      if (v === '') {
+        message.textContent = '输入框里没有金额';
+      } else {
+        message.textContent = '已清空 ' + v + ' 元（总金额和记录没变）';
+      }
+      amount.focus();
+    });
+
+    // ===== 读：总金额 + 最近几笔（T27）=====
     async function loadSummary() {
       var res = await fetch('/summary');
       var data = await res.json();

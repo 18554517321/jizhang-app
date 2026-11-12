@@ -1,19 +1,30 @@
-// 记账应用 · 后端服务（P3 / T28：写链路打通）
+// 记账应用 · 后端服务（P3 / T31：接口接到数据库，端到端打通）
 // 跑起来：node server.js     页面：http://localhost:3000/
 // 停止：Ctrl + C
 //
-// 数据存在内存数组 records 里 —— 服务一重启就回到初始的两条（T29 会讲为什么）
+// 今天的变化：数据不再放在内存数组里，而是写进磁盘上的 records.db（SQLite）
+// → 重启服务，数据还在
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
 
 const PORT = 3000;
 
-const records = [
-  { id: 1, amount_cents: 1234, note: '午饭', created_at: '2026-10-30 14:03' },
-  { id: 2, amount_cents: 500,  note: '',     created_at: '2026-10-31 09:12' }
-];
+// 数据库文件固定在"这个文件所在的目录"，不受你从哪个目录启动影响
+const DB_FILE = path.join(__dirname, 'records.db');
+const db = new DatabaseSync(DB_FILE);
+
+// 建表（已存在就跳过）
+db.exec(`
+  CREATE TABLE IF NOT EXISTS records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    amount_cents INTEGER NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL
+  )
+`);
 
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
@@ -50,37 +61,37 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
-  // GET /records?limit=5 —— 最近几笔（倒序）
+  // GET /records?limit=5 —— 最近几笔（从数据库查，倒序）
   if (req.method === 'GET' && pathname === '/records') {
     let limit = parseInt(url.searchParams.get('limit'), 10);
     if (isNaN(limit)) limit = 5;
     if (limit < 1) limit = 1;
     if (limit > 50) limit = 50;
 
-    const sorted = records.slice().sort(function (a, b) {
-      return a.created_at < b.created_at ? 1 : -1;
-    });
-    const list = sorted.slice(0, limit);
-    sendJson(res, 200, { ok: true, count: list.length, records: list });
+    const rows = db.prepare(
+      'SELECT id, amount_cents, note, created_at FROM records ORDER BY created_at DESC, id DESC LIMIT ?'
+    ).all(limit);
+
+    sendJson(res, 200, { ok: true, count: rows.length, records: rows });
     return;
   }
 
-  // GET /summary —— 总金额（求和）
+  // GET /summary —— 总金额（数据库里求和）
   if (req.method === 'GET' && pathname === '/summary') {
-    let total = 0;
-    for (let i = 0; i < records.length; i = i + 1) {
-      total = total + records[i].amount_cents;
-    }
-    sendJson(res, 200, { ok: true, count: records.length, total_cents: total });
+    const row = db.prepare(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS total FROM records'
+    ).get();
+
+    sendJson(res, 200, { ok: true, count: row.n, total_cents: row.total });
     return;
   }
 
-  // POST /records —— 记一笔（T28 新增）
+  // POST /records —— 记一笔（写进数据库）
   if (req.method === 'POST' && pathname === '/records') {
     let body = '';
     req.on('data', function (chunk) {
       body = body + chunk;
-      if (body.length > 10000) { req.destroy(); }   // 防止有人一次塞巨大的请求体
+      if (body.length > 10000) { req.destroy(); }
     });
     req.on('end', function () {
       let data;
@@ -99,15 +110,16 @@ const server = http.createServer(function (req, res) {
 
       const note = (data.note === undefined || data.note === null) ? '' : String(data.note).trim();
 
-      let maxId = 0;
-      for (let i = 0; i < records.length; i = i + 1) {
-        if (records[i].id > maxId) maxId = records[i].id;
-      }
+      // id 由数据库生成（AUTOINCREMENT），时间由服务生成
+      const info = db.prepare(
+        'INSERT INTO records (amount_cents, note, created_at) VALUES (?, ?, ?)'
+      ).run(cents, note, nowString());
 
-      const record = { id: maxId + 1, amount_cents: cents, note: note, created_at: nowString() };
-      records.push(record);
+      const record = db.prepare(
+        'SELECT id, amount_cents, note, created_at FROM records WHERE id = ?'
+      ).get(info.lastInsertRowid);
 
-      console.log('  新增一条：' + JSON.stringify(record));
+      console.log('  写入数据库：' + JSON.stringify(record));
       sendJson(res, 201, { ok: true, record: record });
     });
     return;
@@ -120,5 +132,6 @@ const server = http.createServer(function (req, res) {
 server.listen(PORT, function () {
   console.log('服务已启动：http://localhost:' + PORT);
   console.log('页面：http://localhost:' + PORT + '/');
+  console.log('数据库：' + DB_FILE);
   console.log('按 Ctrl + C 可以停止服务');
 });

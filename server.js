@@ -125,6 +125,26 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  // DELETE /records/:id —— 删除一笔（T33 新增）
+  if (req.method === 'DELETE' && pathname.startsWith('/records/')) {
+    const id = parseInt(pathname.slice('/records/'.length), 10);
+    if (isNaN(id) || id <= 0) {
+      sendJson(res, 400, { ok: false, error: 'id 必须是正整数' });
+      return;
+    }
+
+    const info = db.prepare('DELETE FROM records WHERE id = ?').run(id);
+
+    if (info.changes === 0) {
+      sendJson(res, 404, { ok: false, error: '没有这一笔（id=' + id + '）' });
+      return;
+    }
+
+    console.log('  从数据库删除 id=' + id);
+    sendJson(res, 200, { ok: true, deleted: id });
+    return;
+  }
+
   // 其它路径
   sendJson(res, 404, { ok: false, error: '没有这个接口' });
 });

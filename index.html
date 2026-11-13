@@ -73,6 +73,10 @@
     #records li {
       padding: 6px 0;
       border-bottom: 1px dashed #e3e5e8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
   </style>
 </head>
@@ -171,10 +175,52 @@
       var data = await res.json();
       recordsEl.innerHTML = '';
       for (var i = 0; i < data.records.length; i = i + 1) {
-        var r = data.records[i];
-        var li = document.createElement('li');
-        li.textContent = fenToYuan(r.amount_cents) + ' 元' + (r.note ? ' · ' + r.note : '') + ' · ' + r.created_at;
-        recordsEl.appendChild(li);
+        recordsEl.appendChild(makeRow(data.records[i]));
+      }
+    }
+
+    // "2026-11-09 11:05" → "11月9日"
+    function mdText(createdAt) {
+      var mm = parseInt(createdAt.slice(5, 7), 10);
+      var dd = parseInt(createdAt.slice(8, 10), 10);
+      return mm + '月' + dd + '日';
+    }
+
+    // 一行：左边文字 + 右边删除按钮
+    // 把每行单独做成一个函数，是为了让 click 里记住"这一条"（循环里直接用 var 会全部指向最后一条）
+    function makeRow(r) {
+      var li = document.createElement('li');
+
+      var span = document.createElement('span');
+      span.textContent = fenToYuan(r.amount_cents) + ' 元' + (r.note ? ' · ' + r.note : '') + ' · ' + r.created_at;
+
+      var del = document.createElement('button');
+      del.textContent = '删除';
+      del.addEventListener('click', function () {
+        askDelete(r);
+      });
+
+      li.appendChild(span);
+      li.appendChild(del);
+      return li;
+    }
+
+    // 删除一笔：先确认，再 DELETE /records/:id
+    async function askDelete(r) {
+      var who = mdText(r.created_at) + ' ' + (r.note ? r.note : '没有用途') + ' ' + fenToYuan(r.amount_cents) + ' 元';
+      if (!confirm(who + '，确定删除这一笔吗？')) {
+        return;
+      }
+
+      var res = await fetch('/records/' + r.id, { method: 'DELETE' });
+      var data = await res.json();
+
+      if (res.status === 200) {
+        message.textContent = who + ' 已被删除';
+        loadSummary();
+        loadRecords();
+      } else {
+        message.textContent = '删除失败：' + data.error;
       }
     }
 

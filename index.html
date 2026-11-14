@@ -174,7 +174,7 @@
       var res = await fetch('/records?limit=5');
       var data = await res.json();
       recordsEl.innerHTML = '';
-      for (var i = 0; i < data.records.length; i = i + 1) {
+      for (var i = 0; i < data.record.length; i = i + 1) {
         recordsEl.appendChild(makeRow(data.records[i]));
       }
     }

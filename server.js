@@ -82,7 +82,7 @@ const server = http.createServer(function (req, res) {
       'SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS total FROM records'
     ).get();
 
-    sendJson(res, 200, { ok: true, count: row.n, total_cents: Math.round(row.total ) });
+    sendJson(res, 200, { ok: true, count: row.n, total_cents: row.total });
     return;
   }
 

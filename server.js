@@ -16,6 +16,9 @@ const PORT = 3000;
 const DB_FILE = path.join(__dirname, 'records.db');
 const db = new DatabaseSync(DB_FILE);
 
+// 练习用缓存（T43）：/summary 第一次算完就记下来，之后一直返回这一份
+let summaryCache = null;
+
 // 建表（已存在就跳过）
 db.exec(`
   CREATE TABLE IF NOT EXISTS records (
@@ -78,11 +81,17 @@ const server = http.createServer(function (req, res) {
 
   // GET /summary —— 总金额（数据库里求和）
   if (req.method === 'GET' && pathname === '/summary') {
+    if (summaryCache) {
+      sendJson(res, 200, summaryCache);
+      return;
+    }
+
     const row = db.prepare(
       'SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS total FROM records'
     ).get();
 
-    sendJson(res, 200, { ok: true, count: row.n, total_cents: row.total });
+    summaryCache = { ok: true, count: row.n, total_cents: row.total };
+    sendJson(res, 200, summaryCache);
     return;
   }
 

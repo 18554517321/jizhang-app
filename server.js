@@ -16,7 +16,9 @@ const PORT = 3000;
 const DB_FILE = path.join(__dirname, 'records.db');
 const db = new DatabaseSync(DB_FILE);
 
-// 练习用缓存（T43）：/summary 第一次算完就记下来，之后一直返回这一份
+// /summary 的结果缓存：第一次算完就记下来，之后直接用
+// ⚠️ 所有写操作（POST 新增 / DELETE 删除 / 将来加"修改"）之后都必须把它置为 null，
+//    否则页面会显示旧的总额
 let summaryCache = null;
 
 // 建表（已存在就跳过）
@@ -124,6 +126,8 @@ const server = http.createServer(function (req, res) {
         'INSERT INTO records (amount_cents, note, created_at) VALUES (?, ?, ?)'
       ).run(cents, note, nowString());
 
+      summaryCache = null;   // 写入成功 → 让缓存失效
+
       const record = db.prepare(
         'SELECT id, amount_cents, note, created_at FROM records WHERE id = ?'
       ).get(info.lastInsertRowid);
@@ -148,6 +152,7 @@ const server = http.createServer(function (req, res) {
       sendJson(res, 404, { ok: false, error: '没有这一笔（id=' + id + '）' });
       return;
     }
+    summaryCache = null;   // 删除成功 → 让缓存失效
 
     console.log('  从数据库删除 id=' + id);
     sendJson(res, 200, { ok: true, deleted: id });

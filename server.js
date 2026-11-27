@@ -46,6 +46,35 @@ function sendJson(res, statusCode, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// ---- 数据访问层：SQL 只写在这几个函数里，路由只负责 HTTP ----
+function listRecords(limit) {
+  return db.prepare(
+    'SELECT id, amount_cents, note, created_at FROM records ORDER BY created_at DESC, id DESC LIMIT ?'
+  ).all(limit);
+}
+
+function getSummaryRow() {
+  return db.prepare(
+    'SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS total FROM records'
+  ).get();
+}
+
+function insertRecord(cents, note, createdAt) {
+  return db.prepare(
+    'INSERT INTO records (amount_cents, note, created_at) VALUES (?, ?, ?)'
+  ).run(cents, note, createdAt);
+}
+
+function findRecord(id) {
+  return db.prepare(
+    'SELECT id, amount_cents, note, created_at FROM records WHERE id = ?'
+  ).get(id);
+}
+
+function deleteRecord(id) {
+  return db.prepare('DELETE FROM records WHERE id = ?').run(id);
+}
+
 const server = http.createServer(function (req, res) {
   console.log(req.method + ' ' + req.url);
 
@@ -73,9 +102,7 @@ const server = http.createServer(function (req, res) {
     if (limit < 1) limit = 1;
     if (limit > 50) limit = 50;
 
-    const rows = db.prepare(
-      'SELECT id, amount_cents, note, created_at FROM records ORDER BY created_at DESC, id DESC LIMIT ?'
-    ).all(limit);
+    const rows = listRecords(limit);
 
     sendJson(res, 200, { ok: true, count: rows.length, records: rows });
     return;
@@ -88,9 +115,7 @@ const server = http.createServer(function (req, res) {
       return;
     }
 
-    const row = db.prepare(
-      'SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS total FROM records'
-    ).get();
+    const row = getSummaryRow();
 
     summaryCache = { ok: true, count: row.n, total_cents: row.total };
     sendJson(res, 200, summaryCache);
@@ -122,15 +147,11 @@ const server = http.createServer(function (req, res) {
       const note = (data.note === undefined || data.note === null) ? '' : String(data.note).trim();
 
       // id 由数据库生成（AUTOINCREMENT），时间由服务生成
-      const info = db.prepare(
-        'INSERT INTO records (amount_cents, note, created_at) VALUES (?, ?, ?)'
-      ).run(cents, note, nowString());
+      const info = insertRecord(cents, note, nowString());
 
       summaryCache = null;   // 写入成功 → 让缓存失效
 
-      const record = db.prepare(
-        'SELECT id, amount_cents, note, created_at FROM records WHERE id = ?'
-      ).get(info.lastInsertRowid);
+      const record = findRecord(info.lastInsertRowid);
 
       console.log('  写入数据库：' + JSON.stringify(record));
       sendJson(res, 201, { ok: true, record: record });
@@ -146,7 +167,7 @@ const server = http.createServer(function (req, res) {
       return;
     }
 
-    const info = db.prepare('DELETE FROM records WHERE id = ?').run(id);
+    const info = deleteRecord(id);
 
     if (info.changes === 0) {
       sendJson(res, 404, { ok: false, error: '没有这一笔（id=' + id + '）' });

@@ -144,6 +144,12 @@ const server = http.createServer(function (req, res) {
         return;
       }
 
+      // 边界：金额上限 100 万元（100000000 分）—— T47 边界测试补上（Spec Q4）
+      if (cents > 100000000) {
+        sendJson(res, 400, { ok: false, error: 'amount_cents 不能超过 100000000（即 100 万元）' });
+        return;
+      }
+
       const note = (data.note === undefined || data.note === null) ? '' : String(data.note).trim();
 
       // id 由数据库生成（AUTOINCREMENT），时间由服务生成

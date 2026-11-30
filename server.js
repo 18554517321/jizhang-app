@@ -1,9 +1,7 @@
-// 记账应用 · 后端服务（P3 / T31：接口接到数据库，端到端打通）
+// 记账应用 · 后端服务
 // 跑起来：node server.js     页面：http://localhost:3000/
 // 停止：Ctrl + C
-//
-// 今天的变化：数据不再放在内存数组里，而是写进磁盘上的 records.db（SQLite）
-// → 重启服务，数据还在
+// 规格见 Spec-v1.md，接口见 API-v1.md，常见故障见 排错速查.md
 
 const http = require('http');
 const fs = require('fs');

@@ -34,7 +34,13 @@ function pad2(n) {
 }
 
 function nowString() {
-  return new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = pad2(d.getMonth() + 1);
+  const day = pad2(d.getDate());
+  const h = pad2(d.getHours());
+  const min = pad2(d.getMinutes());
+  return `${y}-${m}-${day} ${h}:${min}`;
 }
 
 function sendJson(res, statusCode, obj) {

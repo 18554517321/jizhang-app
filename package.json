@@ -1,0 +1,13 @@
+{
+  "name": "jizhang-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "记录每日开销的小工具",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

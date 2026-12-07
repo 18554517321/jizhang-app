@@ -10,7 +10,7 @@
 - **Node.js 22.5 或更高**（本项目在 `v24.19.0` 上验证通过）
   - 依据：代码里用了 Node 内置的 `node:sqlite` 模块，它是在 **Node 22.5.0** 才加入的（当时还需要 `--experimental-sqlite` 标志；Node 24 起可直接使用）
   - 版本太旧会报：`Error: Cannot find module 'node:sqlite'`
-- **不需要装任何依赖**：没有 `package.json`，也没有 `node_modules`（零第三方依赖）
+- **不需要装任何依赖**：没有 `node_modules`（零第三方依赖）
 
 ## 怎么跑起来
 
